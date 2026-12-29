@@ -1,0 +1,6 @@
+node_modules/
+profile/
+secrets.json
+logs/
+price-log.csv
+dashboard-page.txt

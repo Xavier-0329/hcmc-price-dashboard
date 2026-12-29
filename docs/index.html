@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>胡志明机酒价</title>
+<style>
+:root{color-scheme:light dark;--page:light-dark(#f9f9f9,#0b0b0b);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mute:light-dark(#666,#9c9c9c);--line:light-dark(#e6e6e6,#333);--luckin:light-dark(#257de0,#338ced);--soi:light-dark(#f47230,#e76624);--corner:light-dark(#00b894,#00a888);--good:#0aac23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 14px 32px}
+section{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:14px;font-weight:500;color:var(--mute);margin:0 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:13px}
+.state{font-size:30px;font-weight:700;margin:0}
+.state.go{color:var(--good)}
+.big{font-size:56px;font-weight:700;line-height:1.05}
+.big small{font-size:18px;color:var(--mute);font-weight:500;margin-right:4px}
+.hotel{padding:10px 0;border-top:1px solid var(--line)}
+.hotel:first-of-type{border-top:0;padding-top:0}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hrow b{font-size:22px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--mute);font-size:11px}
+#hist{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+#read{min-height:66px;font-size:14px}
+#read div{display:flex;justify-content:space-between}
+.track{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--ink)}
+.slot{display:grid;grid-template-columns:3em 1fr;gap:8px;margin-bottom:8px;font-size:13px}
+.bar{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.bar i{height:8px;border-radius:0 4px 4px 0;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:4px 0;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<section id="hero"><h1>胡志明 3/29–4/1 · 每人 · 机+酒+托运 · 最便宜买法</h1><p class="state">读取中</p></section>
+<section><h2>现价 vs 入手价</h2><div id="hotels"></div></section>
+<section><h2>各买法这次的价</h2><div id="ways"></div></section>
+<section><h2>历史价格 <span class="mute">按着左右滑</span></h2><div id="read" class="num"></div><svg id="hist" role="img" aria-label="三间酒店最便宜买法的历史价格"></svg></section>
+<section><h2>最迟 2/15 订</h2><div id="count"></div></section>
+<section><h2>各时段最低价</h2><div id="slots"></div></section>
+<section><details><summary>全部记录</summary><div id="table"></div></details></section>
+<p class="mute" id="foot"></p>
+</main>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.append(...kids); return e; };
+const sv = (parent, tag, attrs, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; parent.append(e); return e; };
+const rm = (v) => v == null ? '查不到' : 'RM' + v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const day = (s) => new Date(s.replace(' ', 'T'));
+const when = (s) => { const d = day(s); return `${d.getMonth() + 1}/${d.getDate()} ${s.slice(11)}`; };
+const color = (key) => `var(--${key})`;
+
+const rows = (d) => d.runs.flatMap((run) => Object.entries(run.best).map(([hotel, b]) => ({ t: run.t, hotel, price: b.price, how: b.how })));
+const prices = (d) => rows(d).filter((r) => r.price != null);
+const SITE = { trip: 'Trip.com', traveloka: 'Traveloka', agoda: 'Agoda' };
+
+// 最后一次查价的每一项原始价钱
+function ways(d) {
+  const run = d.runs[d.runs.length - 1];
+  if (!run) return;
+  const last = d.records.filter((r) => r.t >= run.t);
+  const max = Math.max(...last.map((r) => r.price || 0));
+  const groups = [['机酒配套', 'package'], ['只订机票', 'flight'], ['只订酒店', 'hotel']];
+  $('ways').append(...groups.map(([title, kind]) => {
+    const box = el('div', { class: 'hotel' }, el('div', { class: 'mute' }, title));
+    for (const r of last.filter((x) => x.kind === kind)) {
+      const h = d.hotels.find((x) => x.key === r.hotel);
+      const name = `${h ? h.name + ' · ' : ''}${SITE[r.site]}${r.bag ? ' · 托运 ' + r.bag : ''}`;
+      box.append(el('div', { class: 'hrow num' }, el('span', { class: 'mute' }, name), el('span', {}, rm(r.price))));
+      if (r.price != null) box.append(el('div', { class: 'bar', style: `--c:${h ? color(h.key) : 'var(--mute)'}` }, el('i', { style: `width:${(r.price / max) * 100}%` })));
+    }
+    return box;
+  }));
+}
+
+function hero(d) {
+  const live = d.hotels.filter((h) => h.price != null).sort((a, b) => a.price - b.price);
+  const best = live[0];
+  const box = $('hero');
+  const state = box.querySelector('.state');
+  state.textContent = d.go ? '✓ 是时候了' : '⏳ 再等等';
+  state.classList.toggle('go', d.go);
+  if (best) box.append(el('div', { class: 'big num' }, el('small', {}, 'RM'), String(best.price)), el('div', { class: 'mute' }, `现在最便宜 · ${best.name} · ${best.how}${best.bag ? ' · 托运 ' + best.bag : ''}`));
+}
+
+function cards(d) {
+  $('hotels').append(...d.hotels.map((h) => {
+    const box = el('div', { class: 'hotel', style: `--c:${color(h.key)}` });
+    const gap = h.price == null || h.target == null ? '' : h.price <= h.target ? '✓ 到价' : `还差 ${Math.round((h.price - h.target) * 100) / 100}`;
+    box.append(el('div', { class: 'hrow' }, el('span', {}, el('span', { class: 'dot' }), h.name), el('b', { class: 'num' }, rm(h.price))));
+    box.append(el('div', { class: 'hrow mute num' }, el('span', {}, `入手价 ${h.target ?? '—'}`), el('span', {}, gap)));
+    if (h.how) box.append(el('div', { class: 'mute' }, `${h.how}${h.bag ? ' · 托运 ' + h.bag : ''}`));
+    if (h.low != null) {
+      const lo = Math.min(h.low, h.target) - 10, hi = Math.max(h.high, h.target) + 10;
+      const x = (v) => `${((v - lo) / (hi - lo)) * 100}%`;
+      const s = sv(box, 'svg', { height: 34 });
+      sv(s, 'rect', { x: 0, y: 9, width: '100%', height: 4, rx: 2, fill: 'var(--line)' });
+      sv(s, 'rect', { x: 0, y: 9, width: x(h.target), height: 4, rx: 2, fill: 'var(--good)', opacity: .45 });
+      sv(s, 'rect', { x: x(h.target), y: 3, width: 2, height: 16, fill: 'var(--good)' });
+      if (h.price != null) sv(s, 'circle', { cx: x(h.price), cy: 11, r: 7, fill: color(h.key), stroke: 'var(--card)', 'stroke-width': 2 });
+      sv(s, 'text', { x: 0, y: 32 }, `最低 ${h.low}`);
+      sv(s, 'text', { x: '100%', y: 32, 'text-anchor': 'end' }, `最高 ${h.high}`);
+    }
+    return box;
+  }));
+}
+
+function history(d) {
+  const svg = $('hist'), read = $('read');
+  const runs = d.runs.map((r) => ({ t: r.t, p: Object.fromEntries(Object.entries(r.best).map(([k, v]) => [k, v.price])) }));
+  let pts = [], cursor;
+  const show = (i) => {
+    const run = runs[i];
+    read.replaceChildren(el('strong', {}, when(run.t)), ...d.hotels.filter((h) => h.key in run.p).map((h) =>
+      el('div', { style: `--c:${color(h.key)}` }, el('span', {}, el('span', { class: 'dot' }), h.name), el('span', {}, rm(run.p[h.key])))));
+    cursor.setAttribute('x1', pts[i]); cursor.setAttribute('x2', pts[i]);
+  };
+  function draw() {
+    svg.replaceChildren();
+    const W = svg.clientWidth || 320, H = 220, L = 34, R = 6, T = 8, B = 22;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    const all = prices(d).map((r) => r.price);
+    if (!all.length) return;
+    const lo = Math.floor((Math.min(...all) - 10) / 50) * 50, hi = Math.ceil((Math.max(...all) + 10) / 50) * 50;
+    const t0 = day(runs[0].t), t1 = day(runs[runs.length - 1].t);
+    const x = (t) => L + ((day(t) - t0) / (t1 - t0 || 1)) * (W - L - R);
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    for (let v = lo; v <= hi; v += 50) { sv(svg, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)' }); sv(svg, 'text', { x: 0, y: y(v) + 4 }, v); }
+    for (const h of d.hotels) {
+      let path = '', pen = false;
+      for (const run of runs) {
+        if (!(h.key in run.p)) continue;
+        const v = run.p[h.key];
+        if (v == null) { pen = false; continue; }
+        path += `${pen ? 'L' : 'M'}${x(run.t).toFixed(1)} ${y(v).toFixed(1)}`; pen = true;
+      }
+      sv(svg, 'path', { d: path, fill: 'none', stroke: color(h.key), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    }
+    sv(svg, 'text', { x: L, y: H - 4 }, when(runs[0].t).split(' ')[0]);
+    sv(svg, 'text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, when(runs[runs.length - 1].t).split(' ')[0]);
+    pts = runs.map((r) => x(r.t));
+    cursor = sv(svg, 'line', { y1: T, y2: H - B, stroke: 'var(--mute)' });
+    show(runs.length - 1);
+  }
+  const move = (e) => {
+    if (!pts.length || (e.pointerType !== 'mouse' && !e.buttons)) return;
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    show(pts.reduce((best, v, i) => Math.abs(v - px) < Math.abs(pts[best] - px) ? i : best, 0));
+  };
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); move(e); });
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('contextmenu', (e) => e.preventDefault());
+  new ResizeObserver(draw).observe(svg);
+}
+
+function countdown(d) {
+  const end = day(d.buyBy + ' 23:59'), start = day(d.runs[0]?.t || d.updated);
+  const left = Math.max(0, Math.floor((end - Date.now()) / 864e5));
+  const pct = Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+  $('count').append(el('div', { class: 'big num' }, String(left), el('small', {}, ' 天')), el('div', { class: 'track' }, el('i', { style: `width:${pct}%` })));
+}
+
+function slots(d) {
+  const names = [['早上', 5, 12], ['下午', 12, 18], ['晚上', 18, 29]];
+  const ok = prices(d);
+  const max = Math.max(...ok.map((r) => r.price));
+  $('slots').append(...names.map(([label, a, b]) => {
+    const bars = el('div');
+    for (const h of d.hotels) {
+      const v = ok.filter((r) => { let hr = +r.t.slice(11, 13); if (hr < 5) hr += 24; return r.hotel === h.key && hr >= a && hr < b; }).map((r) => r.price);
+      if (!v.length) continue;
+      const m = Math.min(...v);
+      bars.append(el('div', { class: 'bar num', style: `--c:${color(h.key)}`, title: h.name }, el('i', { style: `width:${(m / max) * 80}%` }), String(m)));
+    }
+    return el('div', { class: 'slot' }, el('span', {}, label), bars);
+  }));
+}
+
+function table(d) {
+  const t = el('table', {}, el('tr', {}, el('th', {}, '时间'), el('th', {}, '酒店'), el('th', {}, '每人'), el('th', {}, '买法')));
+  for (const r of rows(d).reverse()) t.append(el('tr', {}, el('td', {}, when(r.t)), el('td', {}, d.hotels.find((h) => h.key === r.hotel)?.name || r.hotel), el('td', { class: 'num' }, rm(r.price)), el('td', {}, r.how || '')));
+  $('table').append(t);
+}
+
+fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+  hero(d); cards(d); ways(d); history(d); countdown(d); slots(d); table(d);
+  $('foot').textContent = `更新 ${when(d.updated)} · 去 ${d.trip.flightOut} 回 ${d.trip.flightBack} · 只查价不下单`;
+}).catch(() => { document.querySelector('.state').textContent = '读不到数据'; });
+</script>
+</body>
+</html>

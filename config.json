@@ -1,0 +1,41 @@
+{
+  "depart": "2027-03-29",
+  "return": "2027-04-01",
+  "flightOut": "07:05",
+  "flightBack": "14:05",
+  "buyBy": "2027-02-15",
+  "hotels": [
+    {
+      "key": "luckin",
+      "name": "Luckin",
+      "tripId": "134915998",
+      "tripName": "Luckin Hotel",
+      "history": "Luckin Hotel",
+      "room": "Standard Room with Window",
+      "agodaSlug": "luckin-hotel",
+      "agodaRoom": "Standard - 1 Bed, Double Partial City View, Non-Smoking"
+    },
+    {
+      "key": "soi",
+      "name": "Soi",
+      "tripId": "132403257",
+      "tripName": "Soi by La Doma Express",
+      "history": "Soi by La Doma Express",
+      "room": "Studio With Pool View",
+      "agodaSlug": "soi-by-la-doma-express",
+      "agodaRoom": "Pool View"
+    },
+    {
+      "key": "corner",
+      "name": "Corner Inn",
+      "tripId": "135613289",
+      "tripName": "CORNER INN BEN THANH HOTEL",
+      "history": "Corner Inn Ben Thanh Hotel",
+      "room": "Deluxe Room",
+      "agodaSlug": "corner-inn-ben-thanh-hotel",
+      "agodaRoom": "Deluxe Room"
+    }
+  ],
+  "flightOutAirline": "AirAsia",
+  "flightBackAirline": "Batik"
+}
