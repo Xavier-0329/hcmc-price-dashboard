@@ -1,4 +1,4 @@
-// 查价 → 记录 → 更新看板 → Telegram → 推上 GitHub。任务计划每天跑 3 次。
+// 查价 → 记录 → 更新看板 → Telegram → 推上 GitHub。任务计划每天跑 6 次。
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');

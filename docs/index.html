@@ -38,13 +38,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:4px 0;text-align:right;border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left}
 summary{cursor:pointer;font-size:14px}
+.mx{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;margin:8px 0}
+.mx th,.mx td{padding:6px 2px;text-align:center;vertical-align:middle;border:1px solid #8884;overflow-wrap:anywhere}
+.mx td.min{background:#0a7d45;color:#fff;font-weight:700}
 </style>
 </head>
 <body>
 <main>
 <section id="hero"><h1>胡志明 3/29–4/1 · 每人 · 机+酒+托运 · 最便宜买法</h1><p class="state">读取中</p></section>
 <section><h2>现价 vs 入手价</h2><div id="hotels"></div></section>
-<section><h2>各买法这次的价</h2><div id="ways"></div></section>
+<section><h2>组合比价</h2><div id="ways"></div></section>
 <section><h2>历史价格 <span class="mute">按着左右滑</span></h2><div id="read" class="num"></div><svg id="hist" role="img" aria-label="三间酒店最便宜买法的历史价格"></svg></section>
 <section><h2>最迟 2/15 订</h2><div id="count"></div></section>
 <section><h2>各时段最低价</h2><div id="slots"></div></section>
@@ -65,23 +68,32 @@ const rows = (d) => d.runs.flatMap((run) => Object.entries(run.best).map(([hotel
 const prices = (d) => rows(d).filter((r) => r.price != null);
 const SITE = { trip: 'Trip.com', traveloka: 'Traveloka', agoda: 'Agoda' };
 
-// 最后一次查价的每一项原始价钱
-function ways(d) {
+// 组合表：横向是酒店在哪订，直向是机票在哪订；格子 = 每人机票 + 酒店
+function matrix(d) {
   const run = d.runs[d.runs.length - 1];
   if (!run) return;
-  const last = d.records.filter((r) => r.t >= run.t);
-  const max = Math.max(...last.map((r) => r.price || 0));
-  const groups = [['机酒配套', 'package'], ['只订机票', 'flight'], ['只订酒店', 'hotel']];
-  $('ways').append(...groups.map(([title, kind]) => {
-    const box = el('div', { class: 'hotel' }, el('div', { class: 'mute' }, title));
-    for (const r of last.filter((x) => x.kind === kind)) {
-      const h = d.hotels.find((x) => x.key === r.hotel);
-      const name = `${h ? h.name + ' · ' : ''}${SITE[r.site]}${r.bag ? ' · 托运 ' + r.bag : ''}`;
-      box.append(el('div', { class: 'hrow num' }, el('span', { class: 'mute' }, name), el('span', {}, rm(r.price))));
-      if (r.price != null) box.append(el('div', { class: 'bar', style: `--c:${h ? color(h.key) : 'var(--mute)'}` }, el('i', { style: `width:${(r.price / max) * 100}%` })));
+  const last = d.records.filter((r) => !r.manual && r.t >= run.t);
+  // 手动看的价（Traveloka）3 天内有效
+  const hand = d.records.filter((r) => r.manual && day(d.updated) - day(r.t) < 3 * 864e5);
+  const all = [...hand, ...last];
+  const find = (kind, site, hotel) => all.filter((r) => r.kind === kind && r.site === site && r.hotel === hotel).pop()?.price ?? null;
+  const sum = (f, s, hotel) => {
+    const a = find('flight', f, null), b = find('hotel', s, hotel);
+    return a == null || b == null ? null : Math.round((a + b) * 100) / 100;
+  };
+  // Agoda 不卖 AirAsia，没有机票那一行
+  const flights = ['trip', 'traveloka'], sites = Object.keys(SITE);
+  $('ways').append(...d.hotels.map((h) => {
+    const values = [...flights.flatMap((f) => sites.map((s) => sum(f, s, h.key))), ...sites.map((s) => find('package', s, h.key))].filter((v) => v != null);
+    const min = Math.min(...values);
+    const cell = (v) => el('td', { class: v != null && v === min ? 'num min' : 'num' }, v == null ? '—' : String(v));
+    const table = el('table', { class: 'mx' }, el('tr', {}, el('th', {}, '机票＼酒店'), ...sites.map((s) => el('th', {}, SITE[s]))));
+    for (const f of flights) {
+      table.append(el('tr', {}, el('th', {}, SITE[f], el('div', { class: 'mute' }, String(find('flight', f, null) ?? '—'))), ...sites.map((s) => cell(sum(f, s, h.key)))));
     }
-    return box;
-  }));
+    table.append(el('tr', {}, el('th', {}, '机酒配套'), ...sites.map((s) => cell(find('package', s, h.key)))));
+    return el('div', { class: 'hotel' }, el('div', {}, el('span', { style: `color:${color(h.key)}` }, '● '), h.name), table);
+  }), el('div', { class: 'mute' }, '每人 RM，含托运；绿色 = 最便宜。Agoda 不卖 AirAsia，订不到这组机票。Traveloka 挡自动查价，只放手动看的价。'));
 }
 
 function hero(d) {
@@ -194,7 +206,7 @@ function table(d) {
 }
 
 fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-  hero(d); cards(d); ways(d); history(d); countdown(d); slots(d); table(d);
+  hero(d); cards(d); matrix(d); history(d); countdown(d); slots(d); table(d);
   $('foot').textContent = `更新 ${when(d.updated)} · 去 ${d.trip.flightOut} 回 ${d.trip.flightBack} · 只查价不下单`;
 }).catch(() => { document.querySelector('.state').textContent = '读不到数据'; });
 </script>

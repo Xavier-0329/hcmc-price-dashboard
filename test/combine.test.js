@@ -28,3 +28,11 @@ test('全部失败 = 查不到', () => {
   const [run] = combine([rec('2027-01-01 09:00', 'package', 'trip', null, 'a')], hotels);
   assert.strictEqual(run.best.a.price, null);
 });
+
+test('手动价不算进最便宜和入手价', () => {
+  const runs = combine([
+    { t: '2027-01-01 09:00', kind: 'package', site: 'trip', hotel: 'a', price: 800 },
+    { t: '2027-01-01 09:05', kind: 'package', site: 'traveloka', hotel: 'a', price: 1, manual: true },
+  ], [{ key: 'a' }]);
+  assert.strictEqual(runs[0].best.a.price, 800);
+});
