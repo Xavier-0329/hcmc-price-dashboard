@@ -2,7 +2,7 @@
   "depart": "2027-03-29",
   "return": "2027-04-01",
   "flightOut": "07:05",
-  "flightBack": "14:05",
+  "flightBack": "16:10",
   "buyBy": "2027-02-15",
   "hotels": [
     {
@@ -37,5 +37,7 @@
     }
   ],
   "flightOutAirline": "AirAsia",
-  "flightBackAirline": "Batik"
+  "flightBackAirline": "AirAsia",
+  "since": "2026-12-31 17:13",
+  "minCount": 12
 }

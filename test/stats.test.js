@@ -24,3 +24,11 @@ test('查不到的记录不算进价钱，也不当作到价', () => {
 test('过了最后期限一定提醒', () => {
   assert.strictEqual(analyze([], [{ key: 'a', name: 'A' }], '2027-02-15', '2027-02-15').go, true);
 });
+
+test('记录不够时不喊到价', () => {
+  const r = analyze(
+    [{ t: '2027-01-01 09:00', hotel: 'a', price: 800, kind: 'package', site: 'trip' }],
+    [{ key: 'a', name: 'A' }], '2027-02-15', '2027-01-01', 12);
+  assert.strictEqual(r.go, false);
+  assert.strictEqual(r.hotels[0].wait, 11);
+});

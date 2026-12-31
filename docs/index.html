@@ -109,7 +109,7 @@ function hero(d) {
 function cards(d) {
   $('hotels').append(...d.hotels.map((h) => {
     const box = el('div', { class: 'hotel', style: `--c:${color(h.key)}` });
-    const gap = h.price == null || h.target == null ? '' : h.price <= h.target ? '✓ 到价' : `还差 ${Math.round((h.price - h.target) * 100) / 100}`;
+    const gap = h.price == null || h.target == null ? '' : h.wait ? `累积记录中，还要 ${h.wait} 次` : h.price <= h.target ? '✓ 到价' : `还差 ${Math.round((h.price - h.target) * 100) / 100}`;
     box.append(el('div', { class: 'hrow' }, el('span', {}, el('span', { class: 'dot' }), h.name), el('b', { class: 'num' }, rm(h.price))));
     box.append(el('div', { class: 'hrow mute num' }, el('span', {}, `入手价 ${h.target ?? '—'}`), el('span', {}, gap)));
     if (h.how) box.append(el('div', { class: 'mute' }, `${h.how}${h.bag ? ' · 托运 ' + h.bag : ''}`));
