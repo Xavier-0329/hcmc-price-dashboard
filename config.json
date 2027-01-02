@@ -38,6 +38,7 @@
   ],
   "flightOutAirline": "AirAsia",
   "flightBackAirline": "AirAsia",
+  "priorOffset": 50.5,
   "since": "2026-12-31 17:13",
   "minCount": 12
 }

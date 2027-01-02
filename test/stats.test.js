@@ -32,3 +32,13 @@ test('记录不够时不喊到价', () => {
   assert.strictEqual(r.go, false);
   assert.strictEqual(r.hotels[0].wait, 11);
 });
+
+test('旧记录加差价后只影响入手价', () => {
+  const rec = (t, price) => ({ t, hotel: 'a', price, kind: 'package', site: 'trip' });
+  const r = analyze([rec('2027-01-02 09:00', 900)], [{ key: 'a', name: 'A' }], '2027-02-15', '2027-01-02', 1,
+    [rec('2027-01-01 09:00', 800)], 50);
+  assert.strictEqual(r.hotels[0].target, 869); // [850, 900]: p25=862.5，最近5次中位数=875，平均 868.75
+  assert.strictEqual(r.hotels[0].low, 900);
+  assert.strictEqual(r.hotels[0].count, 1);
+  assert.strictEqual(r.go, false);
+});

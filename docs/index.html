@@ -207,7 +207,7 @@ function table(d) {
 
 fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
   hero(d); cards(d); matrix(d); history(d); countdown(d); slots(d); table(d);
-  $('foot').textContent = `更新 ${when(d.updated)} · 去 ${d.trip.flightOut} 回 ${d.trip.flightBack} · 只查价不下单`;
+  $('foot').textContent = `更新 ${when(d.updated)} · 去 ${d.trip.flightOut} 回 ${d.trip.flightBack} · 只查价不下单${d.priorOffset ? ` · 入手价含换航班前的旧记录（+RM${d.priorOffset} 估算）` : ''}`;
 }).catch(() => { document.querySelector('.state').textContent = '读不到数据'; });
 </script>
 </body>
